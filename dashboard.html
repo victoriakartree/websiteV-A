@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seller Dashboard - V&A</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-purple: #8b5cf6;
+            --secondary-purple: #7c3aed;
+            --bg-dark: #0f172a;
+            --bg-sidebar: #1e293b;
+            --bg-card: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-gray: #334155;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --sidebar-width: 260px;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- Sidebar --- */
+        aside {
+            width: var(--sidebar-width);
+            background: var(--bg-sidebar);
+            height: 100vh;
+            position: fixed;
+            left: 0;
+            top: 0;
+            border-right: 1px solid var(--accent-gray);
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        .sidebar-header {
+            padding: 2rem;
+            font-size: 1.8rem;
+            font-weight: 800;
+            color: var(--primary-purple);
+            text-align: center;
+            border-bottom: 1px solid var(--accent-gray);
+        }
+
+        .menu-list {
+            list-style: none;
+            padding: 1rem;
+            flex-grow: 1;
+        }
+
+        .menu-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .menu-link {
+            display: flex;
+            align-items: center;
+            padding: 0.8rem 1.2rem;
+            color: var(--text-muted);
+            text-decoration: none;
+            border-radius: 12px;
+            transition: var(--transition);
+            font-weight: 500;
+        }
+
+        .menu-link:hover, .menu-link.active {
+            background: var(--primary-purple);
+            color: white;
+        }
+
+        .menu-link span { margin-right: 10px; }
+
+        /* --- Main Content --- */
+        main {
+            flex-grow: 1;
+            margin-left: var(--sidebar-width);
+            transition: var(--transition);
+            width: calc(100% - var(--sidebar-width));
+        }
+
+        /* --- Top Bar --- */
+        header {
+            height: 70px;
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            border-bottom: 1px solid var(--accent-gray);
+            position: sticky;
+            top: 0;
+            z-index: 999;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn-logout {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--accent-gray);
+            color: var(--text-main);
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+
+        .btn-logout:hover { background: #ef4444; border-color: #ef4444; }
+
+        .menu-toggle {
+            display: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+        }
+
+        /* --- Dashboard Content --- */
+        .content-body { padding: 2rem; }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--accent-gray);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card h3 { color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase; }
+        .stat-card .value { font-size: 1.8rem; font-weight: 700; margin: 0.5rem 0; color: var(--primary-purple); }
+
+        /* --- Charts Section --- */
+        .charts-container {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-box {
+            background: var(--bg-card);
+            padding: 1.5rem;
+            border-radius: 20px;
+            border: 1px solid var(--accent-gray);
+        }
+
+        .chart-box h4 { margin-bottom: 1rem; color: var(--text-main); }
+        .chart-caption { font-size: 0.85rem; color: var(--text-muted); margin-top: 1rem; text-align: center; }
+
+        /* --- Table Section --- */
+        .table-container {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 1.5rem;
+            border: 1px solid var(--accent-gray);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th {
+            padding: 1rem;
+            border-bottom: 1px solid var(--accent-gray);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        td { padding: 1rem; border-bottom: 1px solid rgba(51, 65, 85, 0.5); font-size: 0.9rem; }
+
+        .status {
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-success { background: rgba(34, 197, 94, 0.2); color: var(--success); }
+        .status-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        /* --- Mobile Responsiveness --- */
+        @media (max-width: 1024px) {
+            .charts-container { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            aside { left: -100%; }
+            aside.active { left: 0; }
+            main { margin-left: 0; width: 100%; }
+            .menu-toggle { display: block; }
+            .stats-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside id="sidebar">
+        <div class="sidebar-header">V&A</div>
+        <ul class="menu-list">
+            <li class="menu-item"><a href="#" class="menu-link active"><span>📊</span> Dashboard</a></li>
+            <li class="menu-item"><a href="#" class="menu-link"><span>📦</span> Produk</a></li>
+            <li class="menu-item"><a href="#" class="menu-link"><span>💸</span> Transaksi</a></li>
+            <li class="menu-item"><a href="#" class="menu-link"><span>📈</span> Laporan</a></li>
+            <li class="menu-item"><a href="#" class="menu-link"><span>⚙️</span> Pengaturan</a></li>
+        </ul>
+    </aside>
+
+    <main>
+        <header>
+            <div class="menu-toggle" onclick="toggleSidebar()">☰</div>
+            <div class="page-title"><h3>Ringkasan Penjualan</h3></div>
+            <div class="user-profile">
+                <span>Halo, <strong>Admin V&A</strong></span>
+                <a href="#" class="btn-logout">Logout</a>
+            </div>
+        </header>
+
+        <div class="content-body">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <h3>Total Penjualan</h3>
+                    <div class="value">Rp 12.450.000</div>
+                    <small style="color: var(--success)">↑ 12% dari bulan lalu</small>
+                </div>
+                <div class="stat-card">
+                    <h3>Total Transaksi</h3>
+                    <div class="value">158</div>
+                    <small>Pesanan diproses</small>
+                </div>
+                <div class="stat-card">
+                    <h3>Produk Terjual</h3>
+                    <div class="value">42</div>
+                    <small>Item digital terkirim</small>
+                </div>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-box">
+                    <h4>Penjualan 30 Hari Terakhir</h4>
+                    <canvas id="monthlyChart"></canvas>
+                    <p class="chart-caption">Menunjukkan tren kenaikan pendapatan harian dalam satu bulan.</p>
+                </div>
+                <div class="chart-box">
+                    <h4>Performa Mingguan</h4>
+                    <canvas id="weeklyChart"></canvas>
+                    <p class="chart-caption">Distribusi penjualan berdasarkan kategori produk.</p>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <h4 style="margin-bottom: 1.5rem;">Transaksi Terbaru</h4>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Produk</th>
+                            <th>Email</th>
+                            <th>Nomor HP</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transaction-data">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // --- Toggle Sidebar Mobile ---
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('active');
+        }
+
+        // --- Dummy Data Transaksi ---
+        const transactions = [
+            { id: "DE-17102931", prod: "AI Prompt Pack", email: "user1@mail.com", phone: "08123xxx", status: "Success" },
+            { id: "DE-17102945", prod: "Video Course", email: "alex@design.id", phone: "08571xxx", status: "Success" },
+            { id: "DE-17102988", prod: "E-Book Digital", email: "sara@tech.com", phone: "08992xxx", status: "Pending" },
+            { id: "DE-17103001", prod: "AI Prompt Pack", email: "budi@dev.io", phone: "08112xxx", status: "Success" },
+            { id: "DE-17103012", prod: "Video Course", email: "clara@web.com", phone: "08223xxx", status: "Success" }
+        ];
+
+        const tableBody = document.getElementById('transaction-data');
+        transactions.forEach(t => {
+            const row = `<tr>
+                <td><strong>${t.id}</strong></td>
+                <td>${t.prod}</td>
+                <td>${t.email}</td>
+                <td>${t.phone}</td>
+                <td><span class="status ${t.status === 'Success' ? 'status-success' : 'status-pending'}">${t.status}</span></td>
+            </tr>`;
+            tableBody.innerHTML += row;
+        });
+
+        // --- Chart Konfigurasi (Chart.js) ---
+        
+        // 1. Monthly Chart (Line)
+        const ctxMonthly = document.getElementById('monthlyChart').getContext('2d');
+        new Chart(ctxMonthly, {
+            type: 'line',
+            data: {
+                labels: ['Minggu 1', 'Minggu 2', 'Minggu 3', 'Minggu 4'],
+                datasets: [{
+                    label: 'Pendapatan (Juta Rp)',
+                    data: [2.5, 3.8, 3.2, 4.9],
+                    borderColor: '#8b5cf6',
+                    backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                    fill: true,
+                    tension: 0.4
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: {
+                    y: { beginAtZero: true, grid: { color: '#334155' } },
+                    x: { grid: { display: false } }
+                }
+            }
+        });
+
+        // 2. Weekly Chart (Doughnut)
+        const ctxWeekly = document.getElementById('weeklyChart').getContext('2d');
+        new Chart(ctxWeekly, {
+            type: 'doughnut',
+            data: {
+                labels: ['AI Prompt', 'E-Book', 'Course'],
+                datasets: [{
+                    data: [45, 25, 30],
+                    backgroundColor: ['#8b5cf6', '#a78bfa', '#334155'],
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: { position: 'bottom', labels: { color: '#f8fafc' } }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
